@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PeopleSpark ⚡</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+</head>
+
+<body>
+
+    <div class="bg-orbs">
+        <div class="orb orb1"></div>
+        <div class="orb orb2"></div>
+        <div class="orb orb3"></div>
+    </div>
+
+    <div class="container">
+        <div class="hero">
+            <div class="logo">⚡</div>
+            <h1>PeopleSpark</h1>
+            <p class="tagline">AI-powered networking at physical events.<br />Find your perfect match in seconds.</p>
+        </div>
+
+        <!-- TABS -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('register')">Join Event</button>
+            <button class="tab" onclick="switchTab('match')">Find Matches</button>
+        </div>
+
+        <!-- REGISTER FORM -->
+        <div id="register-section" class="card">
+            <h2>Register for the Event</h2>
+            <p class="card-sub">Tell us about yourself and we'll find your best connections.</p>
+
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="reg-name" placeholder="e.g. Shreyas" />
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="reg-email" placeholder="you@example.com" />
+            </div>
+            <div class="form-group">
+                <label>Your Role</label>
+                <select id="reg-role">
+                    <option value="">Select your role</option>
+                    <option>Developer</option>
+                    <option>Designer</option>
+                    <option>Product Manager</option>
+                    <option>Student</option>
+                    <option>Entrepreneur</option>
+                    <option>Researcher</option>
+                    <option>Marketer</option>
+                    <option>Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Your Skills <span class="hint">(comma separated)</span></label>
+                <input type="text" id="reg-skills" placeholder="e.g. React, Python, UI Design" />
+            </div>
+            <div class="form-group">
+                <label>I'm Looking For</label>
+                <select id="reg-looking">
+                    <option value="">Select</option>
+                    <option>Co-founder</option>
+                    <option>Collaborator</option>
+                    <option>Mentor</option>
+                    <option>Mentee</option>
+                    <option>Friends</option>
+                    <option>Job Opportunities</option>
+                    <option>Investors</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Interests <span class="hint">(comma separated)</span></label>
+                <input type="text" id="reg-interests" placeholder="e.g. AI, Music, Gaming, Startups" />
+            </div>
+            <div class="form-group">
+                <label>LinkedIn URL <span class="hint">(optional)</span></label>
+                <input type="text" id="reg-linkedin" placeholder="https://linkedin.com/in/yourname" />
+            </div>
+
+            <button class="btn" onclick="register()">
+                <span id="reg-btn-text">Join PeopleSpark ⚡</span>
+            </button>
+            <div id="reg-message" class="message"></div>
+        </div>
+
+        <!-- MATCH SECTION -->
+        <div id="match-section" class="card hidden">
+            <h2>Find Your Matches</h2>
+            <p class="card-sub">Enter your registered email and our AI will find your best connections.</p>
+
+            <div class="form-group">
+                <label>Your Registered Email</label>
+                <input type="email" id="match-email" placeholder="you@example.com" />
+            </div>
+
+            <button class="btn" onclick="findMatches()">
+                <span id="match-btn-text">Find My Matches 🔥</span>
+            </button>
+            <div id="match-message" class="message"></div>
+
+            <div id="results" class="results hidden"></div>
+        </div>
+
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('register-section').classList.add('hidden');
+            document.getElementById('match-section').classList.add('hidden');
+
+            if (tab === 'register') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('register-section').classList.remove('hidden');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('match-section').classList.remove('hidden');
+            }
+        }
+
+        async function register() {
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const role = document.getElementById('reg-role').value;
+            const skills = document.getElementById('reg-skills').value.trim();
+            const looking_for = document.getElementById('reg-looking').value;
+            const interests = document.getElementById('reg-interests').value.trim();
+            const linkedin = document.getElementById('reg-linkedin').value.trim();
+
+            if (!name || !email || !role || !skills || !looking_for || !interests) {
+                showMessage('reg-message', 'Please fill all required fields.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('reg-btn-text');
+            btn.textContent = 'Registering...';
+
+            try {
+                const res = await fetch('/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, role, skills, looking_for, interests, linkedin })
+                });
+                const data = await res.json();
+
+                btn.textContent = 'Join PeopleSpark ⚡';
+
+                if (data.success) {
+                    showMessage('reg-message', data.message, 'success');
+                    setTimeout(() => switchTab('match'), 1500);
+                } else {
+                    showMessage('reg-message', data.error, 'error');
+                }
+            } catch (e) {
+                btn.textContent = 'Join PeopleSpark ⚡';
+                showMessage('reg-message', 'Server error.', 'error');
+            }
+        }
+
+        async function findMatches() {
+            const email = document.getElementById('match-email').value.trim();
+            if (!email) {
+                showMessage('match-message', 'Please enter your email.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('match-btn-text');
+            btn.textContent = 'AI is finding your matches...';
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('match-message').textContent = '';
+
+            try {
+                const res = await fetch('/match', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                
+                let data = await res.json();
+                btn.textContent = 'Find My Matches 🔥';
+
+                if (!data.success) {
+                    showMessage('match-message', data.error || 'Failed to find matches.', 'error');
+                    return;
+                }
+
+                showMessage('match-message', `Hey ${data.user}! Here are your top matches 👇`, 'success');
+
+                const resultsDiv = document.getElementById('results');
+                resultsDiv.innerHTML = data.matches.map(m => `
+                    <div class="match-card">
+                        <div class="match-header">
+                            <div class="avatar">${m.name.charAt(0)}</div>
+                            <div class="match-info">
+                                <h3>${m.name}</h3>
+                                <span class="role-badge">${m.role}</span>
+                            </div>
+                            <div class="score-ring">
+                                <span>${m.match_score}%</span>
+                                <small>match</small>
+                            </div>
+                        </div>
+                        <p class="why">${m.why_match}</p>
+                        <div class="tags">
+                            ${m.common_interests.map(i => `<span class="tag">${i}</span>`).join('')}
+                        </div>
+                        ${m.linkedin ? `<a href="${m.linkedin}" target="_blank" class="connect-btn">Connect on LinkedIn →</a>` : ''}
+                    </div>
+                `).join('');
+
+                resultsDiv.classList.remove('hidden');
+            } catch (error) {
+                btn.textContent = 'Find My Matches 🔥';
+                showMessage('match-message', error.message || 'An unexpected error occurred.', 'error');
+            }
+        }
+
+        function showMessage(id, text, type) {
+            const el = document.getElementById(id);
+            el.textContent = text;
+            el.className = `message ${type}`;
+            el.style.display = 'block';
+        }
+    </script>
+
+</body>
+
+</html>
